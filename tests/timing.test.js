@@ -106,3 +106,12 @@ test('large musical gaps cannot move subsequent line starts over repeated sectio
     assert.ok(line.words.every((word, index) => word.time >= line.time && word.endTime <= line.endTime && (!index || word.time >= line.words[index - 1].endTime - 1e-9)));
   });
 });
+
+
+test('recovery after a packet gap snaps to fresh time instead of retaining the stale-clock cap', () => {
+  const clock = new PlaybackClock();
+  clock.update(sample(10), 0);
+  assert.equal(clock.positionAt(1900), 11.5);
+  clock.update(sample(11.9), 1900);
+  assert.equal(clock.positionAt(1900), 11.9);
+});

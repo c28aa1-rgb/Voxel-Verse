@@ -20,7 +20,7 @@ export class PlaybackClock {
     const old = this.sample;
     const predicted = this.positionAt(now);
     const error = value.position - predicted;
-    const continuous = old && key === this.key && old.status === 'Playing' && value.status === 'Playing' && now - old.receivedAt < 2000 && Math.abs(error) < 0.65;
+    const continuous = old && key === this.key && old.status === 'Playing' && value.status === 'Playing' && now - old.receivedAt < 1500 && Math.abs(error) < 0.65;
     // Slew small corrections instead of jumping backwards at every WebSocket
     // packet. Seeks, track changes, pause and resume take effect immediately.
     this.sample = {
