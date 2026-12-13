@@ -154,6 +154,7 @@ else {
     ipcMain.handle('config:get', (event) => trusted(event) ? { settings, token, bridgeStatus } : null);
     ipcMain.handle('settings:set', (event, patch) => trusted(event) ? updateSettings(patch) : null);
     ipcMain.handle('bridge:retry', (event) => { if (trusted(event)) { stopBridge(); retryTimer = setTimeout(startBridge, 1800); } });
+    ipcMain.on('app:quit', (event) => { if (trusted(event)) app.quit(); });
     ipcMain.on('hit-region', (event, rect) => {
       if (trusted(event) && rect && ['x', 'y', 'width', 'height'].every(key => Number.isFinite(rect[key]))) {
         hitRegion = { x: rect.x, y: rect.y, width: Math.min(1100, Math.max(0, rect.width)), height: Math.min(700, Math.max(0, rect.height)) };

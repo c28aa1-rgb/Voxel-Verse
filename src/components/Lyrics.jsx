@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { activeLineIndex } from '../utils/lrclib';
 import { kineticFrame } from '../utils/kinetic';
+import { wordAnimationDuration } from '../utils/wordTiming';
 
 function progressAt(word, position) {
   return Math.max(0, Math.min(1, (position - word.time) / Math.max(0.001, word.endTime - word.time)));
@@ -54,21 +55,21 @@ function WordSpotlight({ lines, active, position, preset, reduced }) {
 
 function KineticPoster({ lines, active, position, reduced }) {
   const frame = kineticFrame(lines[active], position, active);
-  const transition = reduced ? { duration: 0 } : { type: 'spring', stiffness: 340, damping: 24, mass: 0.65 };
+  const transitionFor = word => ({ duration: reduced ? 0 : wordAnimationDuration(word), ease: [0.16, 1, 0.3, 1] });
   return <div className="kinetic-stage preset-karaoke" aria-label="Synced lyrics" aria-live="off">
     <svg className="kinetic-poster" viewBox="-380 -230 760 460" role="img" aria-label={frame.words.map(word => word.text).join(' ') || 'Instrumental pause'}>
       <AnimatePresence mode="sync">
         <motion.g key={frame.key} className="kinetic-phrase"
           initial={{ opacity: 1 }} animate={{ opacity: 1 }}
           exit={{ opacity: 0, scale: reduced ? 1 : 1.22, y: reduced ? 0 : -70, rotate: reduced ? 0 : -5, filter: reduced ? 'blur(0px)' : 'blur(9px)' }}
-          transition={{ duration: reduced ? 0 : 0.18 }}>
+          transition={{ duration: reduced ? 0 : Math.min(0.12, frame.words.at(-1) ? wordAnimationDuration(frame.words.at(-1)) : 0.12) }}>
           {frame.words.map(word => <motion.g key={word.index} className={`kinetic-token ${word.current ? 'is-current' : ''}`} data-word-index={word.index}
-            initial={{ x: word.x, y: word.y + (reduced ? 0 : 110), scale: reduced ? 1 : 0.35, rotate: reduced ? 0 : word.rotate - 13, opacity: 0 }}
-            animate={{ x: word.x, y: word.y, scale: 1, rotate: reduced ? 0 : word.rotate, opacity: 1 }} transition={transition}>
+            initial={{ x: word.x, y: word.y + (reduced ? 0 : 40), scale: reduced ? 1 : 0.7, rotate: reduced ? 0 : word.rotate - 13, opacity: 0 }}
+            animate={{ x: word.x, y: word.y, scale: 1, rotate: reduced ? 0 : word.rotate, opacity: 1 }} transition={transitionFor(word)}>
             {word.highlight && <motion.rect className="kinetic-block" x={-word.width / 2 - 15} y={-word.size * 0.44} width={word.width + 30} height={word.size * 0.91} rx="5" fill="#ffad57"
-              initial={{ scaleX: reduced ? 1 : 0 }} animate={{ scaleX: 1 }} transition={transition} />}
+              initial={{ scaleX: reduced ? 1 : 0 }} animate={{ scaleX: 1 }} transition={transitionFor(word)} />}
             <motion.text className="kinetic-word word" textAnchor="middle" dominantBaseline="central"
-              initial={{ fontSize: word.size }} animate={{ fontSize: word.size, fill: word.color }} transition={transition}>{word.text}</motion.text>
+              initial={{ fontSize: word.size }} animate={{ fontSize: word.size, fill: word.color }} transition={transitionFor(word)}>{word.text}</motion.text>
           </motion.g>)}
           {!frame.words.length && <text textAnchor="middle" className="kinetic-rest" dominantBaseline="central">•••</text>}
         </motion.g>

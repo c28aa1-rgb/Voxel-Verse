@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { STOPPED, validPlayback, estimatedPosition } from '../utils/playback';
+import { STOPPED, validPlayback, PlaybackClock } from '../utils/playback';
 import { demoTrack } from '../utils/demo';
 
 export default function usePlayback(token, demo, demoPlaying) {
@@ -9,6 +9,7 @@ export default function usePlayback(token, demo, demoPlaying) {
   const [visible, setVisible] = useState(false);
   const sample = useRef({ ...STOPPED, receivedAt: performance.now() });
   const pauseSince = useRef(null);
+  const clock = useRef(new PlaybackClock());
 
   useEffect(() => {
     if (demo) return;
@@ -22,7 +23,9 @@ export default function usePlayback(token, demo, demoPlaying) {
         try {
           const value = JSON.parse(event.data);
           if (!validPlayback(value)) return;
-          sample.current = { ...value, receivedAt: performance.now() };
+          const now = performance.now();
+          clock.current.update(value, now);
+          sample.current = { ...value, receivedAt: now };
           setTrack(previous => JSON.stringify(previous) === JSON.stringify({ ...value, position: 0 }) ? previous : { ...value, position: 0 });
         } catch { /* An invalid frame cannot replace the last valid playback state. */ }
       };
@@ -30,6 +33,7 @@ export default function usePlayback(token, demo, demoPlaying) {
       socket.onclose = () => {
         if (disposed) return;
         setConnection('disconnected');
+        clock.current.reset();
         sample.current = { ...STOPPED, receivedAt: performance.now() };
         setTrack(STOPPED);
         retry = setTimeout(connect, Math.min(10000, 500 * 2 ** attempt++));
@@ -37,6 +41,7 @@ export default function usePlayback(token, demo, demoPlaying) {
     };
     sample.current = { ...STOPPED, receivedAt: performance.now() };
     setTrack(STOPPED);
+    clock.current.reset();
     connect();
     return () => {
       disposed = true;
@@ -69,7 +74,7 @@ export default function usePlayback(token, demo, demoPlaying) {
       const stale = !demo && now - current.receivedAt > 3000;
       let seconds;
       if (demo) seconds = (current.position + (current.status === 'Playing' ? (now - current.receivedAt) / 1000 : 0)) % 48;
-      else seconds = estimatedPosition(current, now);
+      else seconds = clock.current.positionAt(now);
       setPosition(seconds);
       if (current.status === 'Playing' && !stale) pauseSince.current = null;
       else if (pauseSince.current === null) pauseSince.current = now;

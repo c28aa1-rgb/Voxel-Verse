@@ -1,37 +1,52 @@
+import { estimateWordTimings } from './wordTiming.js';
+
 const cache = new Map();
 const normalize = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+function stampSeconds(stamp) {
+  return Number(stamp[1]) * 60 + Number(stamp[2]) + Number(`0.${stamp[3] || '0'}`);
+}
 
 export function parseLrc(lrc, duration = 0) {
   const offset = Number(lrc.match(/\[offset:([+-]?\d+)\]/i)?.[1] || 0) / 1000;
   const entries = [];
   for (const row of lrc.split(/\r?\n/)) {
-    const stamps = [...row.matchAll(/\[(\d+):(\d{2})(?:[.:](\d{1,3}))?\]/g)];
-    const text = row.replace(/\[[^\]]*\]/g, '').replace(/<\d+:\d+(?:\.\d+)?>/g, '').trim();
+    const stamps = [...row.matchAll(/\[(\d+):(\d{2})(?:[.:](\d{1,3}))?\]/g)].filter(stamp => Number(stamp[2]) < 60);
+    const content = row.replace(/\[[^\]]*\]/g, '').trim();
+    const markers = [...content.matchAll(/<(\d+):(\d{2})(?:[.:](\d{1,3}))?>/g)].filter(stamp => Number(stamp[2]) < 60);
+    const text = content.replace(/<\d+:\d+(?:[.:]\d+)?>/g, ' ').replace(/\s+/g, ' ').trim();
     for (const stamp of stamps) {
-      const time = Number(stamp[1]) * 60 + Number(stamp[2]) + Number(`0.${stamp[3] || '0'}`) + offset;
-      if (Number(stamp[2]) < 60) entries.push({ time: Math.max(0, time), text });
+      const rawTime = stampSeconds(stamp);
+      const time = Math.max(0, rawTime + offset);
+      const repeatOffset = rawTime - stampSeconds(stamps[0]);
+      let anchors;
+      if (markers.length) {
+        anchors = [];
+        const prefix = content.slice(0, markers[0].index).trim().match(/\S+/gu) || [];
+        if (prefix.length) anchors.push({ time, tokens: prefix });
+        markers.forEach((marker, index) => {
+          const chunk = content.slice(marker.index + marker[0].length, markers[index + 1]?.index).trim();
+          anchors.push({ time: Math.max(0, stampSeconds(marker) + offset + repeatOffset), tokens: chunk.match(/\S+/gu) || [] });
+        });
+      }
+      entries.push({ time, text, anchors });
     }
   }
   entries.sort((a, b) => a.time - b.time);
   const grouped = [];
   for (const line of entries) {
     const previous = grouped.at(-1);
-    if (previous?.time === line.time) previous.text = [previous.text, line.text].filter(Boolean).join(' / ');
-    else grouped.push({ ...line });
+    if (previous?.time === line.time) {
+      previous.text = [previous.text, line.text].filter(Boolean).join(' / ');
+      previous.anchors = undefined;
+    } else grouped.push({ ...line });
   }
-  return grouped.map((line, index) => {
-    const endTime = grouped[index + 1]?.time ?? Math.max(line.time + 1, duration || line.time + 6);
-    const tokens = line.text.match(/\S+/gu) || [];
-    const weights = tokens.map(word => Math.max(1, [...word].length));
-    const total = weights.reduce((sum, value) => sum + value, 0);
-    let cursor = line.time;
-    const words = tokens.map((text, i) => {
-      const start = cursor;
-      cursor += (endTime - line.time) * weights[i] / total;
-      return { text, time: start, endTime: cursor };
-    });
-    return { ...line, endTime, words };
-  });
+  return estimateWordTimings(grouped.map((line, index) => ({
+    ...line,
+    tokens: line.text.match(/\S+/gu) || [],
+    endTime: grouped[index + 1]?.time ?? Math.max(line.time + 1, duration || line.time + 6),
+    endsAtRest: grouped[index + 1]?.text === '',
+  })));
 }
 
 export function activeLineIndex(lines, position) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { ArrowUpRight, Check, ChevronDown, Headphones, Layers, LockKeyhole, Monitor, Move, Pause, Play, Radio, RotateCcw, Settings2, Sparkles, Unlock, X } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronDown, Headphones, Layers, LockKeyhole, Monitor, Move, Pause, Play, Power, Radio, RotateCcw, Settings2, Sparkles, Unlock, X } from 'lucide-react';
 import Lyrics from './components/Lyrics';
 import usePlayback from './hooks/usePlayback';
 import { fetchLyrics } from './utils/lrclib';
@@ -140,6 +140,7 @@ export default function App() {
         <button className="preset-button" disabled={settings.locked} onClick={() => setPanel(value => !value)} aria-expanded={panel}><Sparkles size={14} /><span>{preset.name}</span><ChevronDown size={13} className={panel ? 'rotate-180' : ''} /></button>
         {unlocked && <><span className="pill-divider" /><span className="drag-handle" title="Drag overlay"><Move size={15} /></span></>}
         {!native && <><span className="pill-divider" /><button className="icon-button" title={demo ? 'Stop demo' : 'Start demo'} onClick={() => setDemo(value => !value)}><Radio size={15} /></button>{demo && <button className="icon-button" title={demoPlaying ? 'Pause demo' : 'Play demo'} onClick={() => setDemoPlaying(value => !value)}>{demoPlaying ? <Pause size={14} /> : <Play size={14} />}</button>}</>}
+        {native && <><span className="pill-divider" /><button className="quit-button" aria-label="Quit Voxel Verse" onClick={() => window.voxel.quit()} title="Quit Voxel Verse"><Power size={14} /><span>Quit</span></button></>}
       </div>
       <span className="shortcut-hint">{settings.locked ? 'CTRL + SHIFT + L TO UNLOCK' : native ? 'DRAG TO MOVE · LOCK TO CLICK THROUGH' : 'BROWSER PREVIEW · WINDOWS APP FOR OVERLAY'}</span>
     </div>

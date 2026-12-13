@@ -131,3 +131,6 @@ input[type=range] { width: 100%; height: 3px; margin: 21px 0 10px; accent-color:
 @media (prefers-reduced-motion: no-preference) { .browser:has(.preset-karaoke) .ambient > div { animation: ember-drift 15s ease-in-out infinite alternate; } }
 @keyframes ember-drift { from { translate: -30px -15px; scale: 1; } to { translate: 45px 35px; scale: 1.2; } }
 @media (max-width: 720px) { .kinetic-stage { inset: 18% 3% 28%; } }
+.quit-button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 18px; font-size: 10px; color: #d6b8af; }
+.quit-button:hover { background: #e37a631c; color: #ffb6a3; }
+.native.locked .control-region:not(:hover):not(:focus-within) { opacity: .65; }

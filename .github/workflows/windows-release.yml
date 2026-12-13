@@ -6,7 +6,7 @@ on:
       tag:
         description: Release tag to create
         required: true
-        default: v1.0.0-preview.1
+        default: v1.0.1-preview.1
         type: string
 
 permissions:

@@ -3,6 +3,7 @@ contextBridge.exposeInMainWorld('voxel', {
   getConfig: () => ipcRenderer.invoke('config:get'),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
   setHitRegion: (rect) => ipcRenderer.send('hit-region', rect),
+  quit: () => ipcRenderer.send('app:quit'),
   retryBridge: () => ipcRenderer.invoke('bridge:retry'),
   onSettings: (callback) => {
     const listener = (_, value) => callback(value);

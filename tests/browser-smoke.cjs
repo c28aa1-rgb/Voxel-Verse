@@ -53,7 +53,40 @@ const { chromium } = loader('playwright');
     await page.locator('.preset-button').click();
     const rect = await page.locator('.settings-panel').boundingBox();
     assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= 600 && rect.y + rect.height <= 650);
+    const nativePage = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+    nativePage.on('pageerror', error => errors.push(error.message));
+    let feed;
+    const playback = { title: 'Timing regression', artist: 'Test', album: 'Test', duration: 3, position: 0, status: 'Paused', available: true };
+    await nativePage.routeWebSocket(/127\.0\.0\.1:8765/, socket => {
+      feed = socket;
+      socket.send(JSON.stringify(playback));
+    });
+    await nativePage.addInitScript(() => {
+      window.voxel = {
+        getConfig: async () => ({ token: '', settings: { preset: 'karaoke', offset: 0, mode: 'overlay', locked: true }, bridgeStatus: { state: 'starting', message: 'Test bridge' } }),
+        onSettings: () => () => {}, onBridge: () => () => {}, setHitRegion: () => {},
+        quit: () => { window.__quitCalled = true; },
+        fetchLyrics: async () => ({ syncedLyrics: '[00:00]<00:00.00>Keep <00:00.20>this <00:00.40>rhythm <00:00.60>moving<00:00.90>\n[00:01]<00:01.00>Stay <00:01.30>in <00:01.60>time<00:01.90>\n[00:02]' }),
+      };
+    });
+    await nativePage.goto(process.env.VOXEL_TEST_URL || 'http://127.0.0.1:5173');
+    await nativePage.locator('.app.native.locked').waitFor();
+    await nativePage.locator('.kinetic-token.is-current').waitFor();
+    feed.send(JSON.stringify({ ...playback, status: 'Playing' }));
+    await nativePage.waitForTimeout(470);
+    await nativePage.waitForFunction(() => [...document.querySelectorAll('.kinetic-token.is-current text')].at(-1)?.textContent === 'rhythm', null, { timeout: 500 });
+    feed.send(JSON.stringify({ ...playback, position: 0.25 }));
+    await nativePage.waitForFunction(() => [...document.querySelectorAll('.kinetic-token.is-current text')].at(-1)?.textContent === 'this');
+    await nativePage.waitForTimeout(250);
+    assert.equal(await nativePage.locator('.kinetic-token.is-current text').last().textContent(), 'this', 'a paused backward seek freezes at the selected word');
+    feed.send(JSON.stringify({ ...playback, position: 1.1 }));
+    await nativePage.waitForFunction(() => [...document.querySelectorAll('.kinetic-token.is-current text')].at(-1)?.textContent === 'Stay');
+    const quit = nativePage.getByRole('button', { name: 'Quit Voxel Verse', exact: true });
+    await quit.waitFor();
+    await quit.click();
+    assert.equal(await nativePage.evaluate(() => window.__quitCalled), true, 'visible Quit works while locked');
+    await nativePage.close();
     assert.deepEqual(errors, [], 'no browser runtime errors');
-    console.log('PASS: four presets, timing offset, modes, pause/resume, auto-hide, lock, responsive controls; no runtime errors.');
+    console.log('PASS: four presets, timing offset, modes, pause/resume, auto-hide, lock, responsive controls, live word clock, seeks, and visible Quit while locked; no runtime errors.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -2,7 +2,7 @@
 
 ## Run the Windows app without development tools
 
-Use the portable `release/Voxel-Verse-1.0.0-x64.exe` build on Windows 10/11 x64. It includes Electron, a private Python interpreter, and all bridge dependencies. No Python, Node.js, npm, administrator access, or PowerShell changes are required to run it. Open Spotify desktop, double-click the executable, and press Ctrl+Shift+L to unlock the controls. Quit from the system tray. This is an unsigned test build; Windows integration must be tested on a Windows PC.
+Use the portable `release/Voxel-Verse-1.0.1-x64.exe` build on Windows 10/11 x64. It includes Electron, a private Python interpreter, and all bridge dependencies. No Python, Node.js, npm, administrator access, or PowerShell changes are required to run it. Open Spotify desktop, double-click the executable, and press Ctrl+Shift+L to unlock the controls. Click Quit on the overlay control pill, or use the system tray. This is an unsigned test build; Windows integration must be tested on a Windows PC.
 
 A transparent Windows desktop lyrics overlay for Spotify. Electron owns the window and the lifecycle of a local Python SMTC bridge; React renders four animated lyric treatments. No Spotify Developer account, login, or API key is required. Track metadata is sent to LRCLIB to look up lyrics; audio and Spotify credentials are never read.
 
@@ -34,10 +34,11 @@ npm.cmd start
 
 - **Lock:** lyric areas pass mouse clicks through to underlying apps. The small pill is an intentional interactive exception, found with native cursor hit testing even while the window ignores input. Hover it and click the lock icon to unlock.
 - **Unlock:** open the style panel, change timing, or drag using the four-arrow grip. Lock again to restore click-through. Settings are saved under Electron's per-user app data directory.
-- **Styles:** Apple Music Blur softly focuses the current line; Kinetic Karaoke (the default) builds short phrases word by word into oversized red/orange typographic stacks, with individual spring entrances, alternating tilts, changing scale, and occasional highlight blocks; Neon Cyber uses the same word-first composition with electric glow and stronger spring motion; Minimal Subtitle shows a single caption with progressive word emphasis. Apple Music Blur also focuses and highlights each word within its active line.
-- **Timing:** −2.0s through +2.0s in 0.1s steps. Positive values advance the lyrics. Word timing is estimated from line duration and word length, and cannot match real syllable timestamps exactly.
+- **Styles:** Apple Music Blur softly focuses the current line; Kinetic Karaoke (the default) builds short phrases word by word into oversized red/orange typographic stacks, with individual timed entrances, alternating tilts, changing scale, and occasional highlight blocks; Neon Cyber uses the same word-first composition with electric glow and stronger spring motion; Minimal Subtitle shows a single caption with progressive word emphasis. Apple Music Blur also focuses and highlights each word within its active line.
+- **Timing:** −2.0s through +2.0s in 0.1s steps. Positive values advance the lyrics. Enhanced LRC word timestamps are used when present. For line-only lyrics, timing uses syllable estimates and nearby cadence, conservatively limiting obvious musical-gap outliers while keeping line starts fixed. Estimated word timing cannot match real audio-aligned timestamps exactly.
 - **Desktop mode:** centers the window near the bottom of the current display, removes always-on-top, and sends it behind ordinary windows. This is a normal desktop-positioned window, not an Explorer WorkerW wallpaper attachment. Overlay mode restores the floating position and stays above ordinary apps. Exclusive fullscreen games and secure Windows screens can cover the overlay.
 - **Pause / close:** lyrics fade away after five seconds paused, immediately when Spotify closes or stops, and after a stale bridge connection. The pill stays available. Unlock to see diagnostics and idle guidance.
+- **Quit:** click the labeled Quit button on the floating pill. It works while locked and shuts down the bridge before the app exits.
 - **Tray:** toggle lock, choose a preset, change mode, center the overlay, restart the bridge, or quit. Quit shuts down the child bridge. A single instance prevents accidental duplicate port listeners.
 
 ## Lyrics and playback
@@ -57,7 +58,7 @@ npm.cmd ci
 npm.cmd run dist:win
 ```
 
-The bundler downloads a pinned official Python Software Foundation Windows runtime from NuGet and pinned Windows wheels from PyPI. It verifies every artifact against the SHA-512/SHA-256 digests in `scripts/windows-runtime.json`, isolates the interpreter from system Python installations, and packages the bridge next to the renderer. The result is `release/Voxel-Verse-1.0.0-x64.exe`, a portable executable that extracts its runtime into a temporary directory while running. Python and Node are bundled for end users; no source setup is needed.
+The bundler downloads a pinned official Python Software Foundation Windows runtime from NuGet and pinned Windows wheels from PyPI. It verifies every artifact against the SHA-512/SHA-256 digests in `scripts/windows-runtime.json`, isolates the interpreter from system Python installations, and packages the bridge next to the renderer. The result is `release/Voxel-Verse-1.0.1-x64.exe`, a portable executable that extracts its runtime into a temporary directory while running. Python and Node are bundled for end users; no source setup is needed.
 
 For an NSIS installer, run `npm.cmd run dist:installer` on Windows. Linux can produce the unsigned portable build with `npm run build`, `npm run bridge:bundle`, and `npm exec electron-builder -- --win portable --x64 -c.win.signAndEditExecutable=false`. Disabling resource editing on Linux leaves Electron's internal executable icon/metadata intact; the portable launcher and tray use the app's icon. The builds are unsigned. Public distribution requires a Windows signing identity and electron-builder signing configuration. Never put certificates or passwords in the repository. Native Windows behavior must be tested on Windows before distributing a release.
 
@@ -69,7 +70,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-The unit suites cover LRC parsing, interpolation, seeks, lookup fallback/cache, Spotify filtering, and timeline calculations. For real Windows acceptance, run `npm run dev` and check: play/pause/resume; seek forwards/backwards; skip tracks; close/reopen Spotify; keep another app beneath the overlay and verify click-through plus pill interaction; move the overlay while unlocked; change all four presets via panel and tray; switch desktop/overlay modes; quit and confirm the bridge exits; run the packaged installer and repeat. Pausing should hide lyrics after five seconds. Locked lyric areas should never take clicks.
+The unit suites cover enhanced LRC, syllable estimates, instrumental gaps, fixed line anchors, jitter correction, seeks, lookup fallback/cache, Spotify filtering, and timeline calculations. The browser smoke test also exercises a live simulated playback stream, fast words, backward seeks, pause, and the locked overlay Quit button. For real Windows acceptance, run `npm run dev` and check: play/pause/resume; seek forwards/backwards; skip tracks; close/reopen Spotify; keep another app beneath the overlay and verify click-through plus pill interaction; move the overlay while unlocked; change all four presets via panel and tray; switch desktop/overlay modes; quit and confirm the bridge exits; run the packaged installer and repeat. Pausing should hide lyrics after five seconds. Locked lyric areas should never take clicks.
 
 For a browser-only design preview on any OS:
 
@@ -112,7 +113,8 @@ src/index.css                Transparent layout, preset styling
 src/components/Lyrics.jsx    Framer Motion lines + word fills
 src/hooks/usePlayback.js     Reconnecting WebSocket + smooth clock
 src/utils/lrclib.js           Lookup, cache, LRC parser, word timings
-src/utils/playback.js         Playback validation and interpolation
+src/utils/wordTiming.js       Syllable weights, cadence inference, animation budgets
+src/utils/playback.js         Playback validation and a jitter-resistant clock
 src/utils/demo.js             Original demonstration text
 scripts/bundle-bridge.mjs     Verified private Windows runtime bundler
 scripts/windows-runtime.json Pinned runtime artifact URLs and checksums
@@ -121,7 +123,7 @@ tests/                       JS, Python, and browser validation
 
 ## Kinetic motion reference
 
-The first refined preset is Kinetic Karaoke: words build into compact, tilted red/orange stacks with large size differences, spring entrances, and occasional rectangular highlights. Each short phrase has at most four words, and the layout is derived directly from the current playback time so backward and forward seeks stay correct. Browser demo mode adds a warm edge glow; the native overlay keeps its transparent background. Inter Variable is bundled locally; its OFL license is in `public/fonts/Inter-OFL.txt` and ships with the renderer.
+The first refined preset is Kinetic Karaoke: words build into compact, tilted red/orange stacks with large size differences, timed entrances, and occasional rectangular highlights. Each short phrase has at most four words, and the layout is derived directly from the current playback time so backward and forward seeks stay correct. Browser demo mode adds a warm edge glow; the native overlay keeps its transparent background. Inter Variable is bundled locally; its OFL license is in `public/fonts/Inter-OFL.txt` and ships with the renderer.
 
 The user-requested public website capture is stored at `reference/voxelverse-website-demo.mp4` (30 seconds, silent). It is a reference recording of the original website, excluded from Git and Electron packaging. Our separately implemented demo can be recorded with `node scripts/record-demo.cjs` while the Vite server runs, using the same optional Playwright setup as the browser smoke test and with Playwright's FFmpeg installed. The recording uses original demonstration text and writes `playwright-results/kinetic-poster-demo.webm`.
 
