@@ -1,0 +1,32 @@
+[
+  {
+    "name": "python",
+    "version": "3.11.9",
+    "filename": "python.3.11.9.nupkg",
+    "url": "https://api.nuget.org/v3-flatcontainer/python/3.11.9/python.3.11.9.nupkg",
+    "algorithm": "sha512",
+    "encoding": "base64",
+    "digest": "41On79FZ75irnOEBGFSjDV13j1nZb8m7EbB87SmQs1XwMEhrBwf3mMc8RCAXOrERh2qW6tWYFxi2BMTN1xxVjQ==",
+    "prefix": "tools/"
+  },
+  {
+    "name": "winsdk",
+    "version": "1.0.0b10",
+    "filename": "winsdk-1.0.0b10-cp311-cp311-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/cc/a2/65a7a7d812da3bb8d82acda13cfb832aed3d3d32e9e687074c192be0903b/winsdk-1.0.0b10-cp311-cp311-win_amd64.whl",
+    "algorithm": "sha256",
+    "encoding": "hex",
+    "digest": "f12e25bbf0a658270203615677520b8170edf500fba11e0f80359c5dbf090676",
+    "prefix": ""
+  },
+  {
+    "name": "websockets",
+    "version": "15.0.1",
+    "filename": "websockets-15.0.1-cp311-cp311-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/98/93/e36c73f78400a65f5e236cd376713c34182e6663f6889cd45a4a04d8f203/websockets-15.0.1-cp311-cp311-win_amd64.whl",
+    "algorithm": "sha256",
+    "encoding": "hex",
+    "digest": "27ccee0071a0e75d22cb35849b1db43f2ecd3e161041ac1ee9d2352ddf72f065",
+    "prefix": ""
+  }
+]

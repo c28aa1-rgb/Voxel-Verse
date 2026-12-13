@@ -1,0 +1,14 @@
+node_modules/
+dist/
+release/
+.venv/
+__pycache__/
+*.pyc
+bridge-dist/
+bridge-build/
+*.spec
+.env
+*.log
+playwright-results/
+.browser-tools/
+reference/*.mp4
